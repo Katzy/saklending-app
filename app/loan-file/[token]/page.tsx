@@ -424,7 +424,8 @@ export default function BankPortalPage() {
                 <p className="text-gray-800">{[loan.address_street, loan.address_city, loan.address_state, loan.address_zip].filter(Boolean).join(', ')}</p>
               </div>
             )}
-            <Row label="ARV" value={fmt$null(loan.arv)} />
+            <Row label="Appraised Value" value={fmt$null(loan.appraised_value)} />
+            <Row label="ARV (After Repair Value)" value={fmt$null(loan.arv)} />
             <Row label="Property Use" value={loan.property_use} cap />
             <Row label="Total Units" value={loan.total_units} />
             <Row label="Building Sq Ft" value={loan.building_sqft ? Number(loan.building_sqft).toLocaleString() + ' sf' : null} />
