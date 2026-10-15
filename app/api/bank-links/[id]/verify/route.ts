@@ -62,10 +62,15 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     })
   )
 
-  // Generate signed URLs for all property images
-  const imgPaths: string[] = (loan.property_image_paths ?? []).length > 0
-    ? loan.property_image_paths
-    : loan.property_image_path ? [loan.property_image_path] : []
+  // Generate signed URLs for all property images (explicit select to avoid schema cache issues)
+  const { data: imgData } = await supabase
+    .from('loans')
+    .select('property_image_path, property_image_paths')
+    .eq('id', link.loan_id)
+    .single()
+  const imgPaths: string[] = (imgData?.property_image_paths ?? []).length > 0
+    ? imgData!.property_image_paths
+    : imgData?.property_image_path ? [imgData.property_image_path] : []
   const imgSigned = await Promise.all(
     imgPaths.map((p: string) => supabase.storage.from('loan-documents').createSignedUrl(p, 60 * 60 * 4))
   )
