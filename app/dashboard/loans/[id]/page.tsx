@@ -190,11 +190,9 @@ export default function LoanDetailPage() {
     setLoan(data)
     setDraft(data)
     setLoading(false)
-    // Fetch signed URLs for all property images
-    if (data.property_image_path || data.property_image_paths?.length) {
-      const imgRes = await fetch(`/api/loans/${id}/image-url`)
-      if (imgRes.ok) { const j = await imgRes.json(); setImageUrls(j.urls ?? []); setImagePaths(j.paths ?? []); setImageIndex(0) }
-    }
+    // Always fetch signed URLs — don't rely on select('*') returning new columns from schema cache
+    const imgRes = await fetch(`/api/loans/${id}/image-url`)
+    if (imgRes.ok) { const j = await imgRes.json(); setImageUrls(j.urls ?? []); setImagePaths(j.paths ?? []); setImageIndex(0) }
   }, [id, router])
 
   const fetchNotes = useCallback(async () => {
