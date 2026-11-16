@@ -8,7 +8,13 @@ export async function POST(req: NextRequest) {
     firstName, lastName, phone, email, loanAmount, propertyValue, noi,
     propertyType, loanType, comments, alreadyOwned,
     addressStreet, addressCity, addressState, addressZip,
+    loanPurpose, monthlyRent, source, attribution,
   } = body
+
+  // Only known sources are accepted (DB check constraint)
+  const leadSource = source === 'dscr_lp' ? 'dscr_lp' : 'quote_form'
+  const attr = (attribution && typeof attribution === 'object' ? attribution : {}) as Record<string, unknown>
+  const attrField = (k: string) => (typeof attr[k] === 'string' ? (attr[k] as string).slice(0, 255) : null)
 
   if (!firstName || !lastName || !email || !loanAmount) {
     return NextResponse.json({ error: 'Required fields missing' }, { status: 400 })
@@ -18,11 +24,17 @@ export async function POST(req: NextRequest) {
 
   // Create contact, or find existing one by email
   let contact: { id: string } | null = null
-  const { data: inserted } = await supabase
+  const insertContact = (src: string) => supabase
     .from('contacts')
-    .insert({ first_name: firstName, last_name: lastName, phone, email, source: 'quote_form' })
+    .insert({ first_name: firstName, last_name: lastName, phone, email, source: src })
     .select('id')
     .single()
+  const first = await insertContact(leadSource)
+  let inserted = first.data
+  // Fallback if migration 024 (dscr_lp source) hasn't been applied yet
+  if (!inserted && leadSource !== 'quote_form' && first.error?.code === '23514') {
+    inserted = (await insertContact('quote_form')).data
+  }
 
   if (inserted) {
     contact = inserted
@@ -44,6 +56,7 @@ export async function POST(req: NextRequest) {
     'Bridge (6 mo – 3 yr)':              'bridge',
     'Small Balance DSCR (5 – 30 yr)':    'permanent',
     'CMBS (5 – 10 yr)':                  'permanent',
+    'DSCR Rental (1–4 Units)':           'permanent',
   }
   const loanPurposeMap: Record<string, string> = {
     'Purchase (5 – 30 yr)':              'purchase',
@@ -53,23 +66,44 @@ export async function POST(req: NextRequest) {
     'Small Balance DSCR (5 – 30 yr)':    'purchase',
     'CMBS (5 – 10 yr)':                  'purchase',
   }
+  // An explicit purpose from the form wins over the loan-type guess
+  const resolvedPurpose =
+    loanPurpose === 'purchase' || loanPurpose === 'refinance'
+      ? loanPurpose
+      : loanPurposeMap[loanType] ?? null
 
   // Create loan record
   if (contact?.id) {
-    const { error: loanError } = await supabase.from('loans').insert({
+    const attribution = {
+      monthly_rent: monthlyRent ? parseFloat(monthlyRent) : null,
+      lead_source: leadSource,
+      utm_source: attrField('utm_source'),
+      utm_medium: attrField('utm_medium'),
+      utm_campaign: attrField('utm_campaign'),
+      utm_term: attrField('utm_term'),
+      utm_content: attrField('utm_content'),
+      gclid: attrField('gclid'),
+    }
+    const baseLoan = {
       contact_id: contact.id,
       loan_amount: parseFloat(loanAmount),
       purchase_price: propertyValue ? parseFloat(propertyValue) : null,
       noi: noi ? parseFloat(noi) : null,
       property_type: propertyType,
       loan_program: loanProgramMap[loanType] ?? null,
-      loan_purpose: loanPurposeMap[loanType] ?? null,
+      loan_purpose: resolvedPurpose,
       address_street: addressStreet || null,
       address_city: addressCity || null,
       address_state: addressState || null,
       address_zip: addressZip || null,
       stage: 'lead',
-    })
+    }
+    let { error: loanError } = await supabase.from('loans').insert({ ...baseLoan, ...attribution })
+    // Fallback if migration 024 (attribution columns) hasn't been applied yet — never drop the lead
+    if (loanError && (loanError.code === 'PGRST204' || loanError.code === '42703')) {
+      console.error('Quote: attribution columns missing, run migration 024')
+      ;({ error: loanError } = await supabase.from('loans').insert(baseLoan))
+    }
 
     if (loanError) {
       console.error('Quote loan insert error:', loanError.message)
@@ -111,7 +145,7 @@ export async function POST(req: NextRequest) {
     await transporter.sendMail({
       from: '"SAK Lending" <support@saklending.com>',
       to: 'scott@saklending.com',
-      subject: `New Quote Request: ${firstName} ${lastName}`,
+      subject: `${leadSource === 'dscr_lp' ? '[DSCR Ad Lead] ' : ''}New Quote Request: ${firstName} ${lastName}`,
       text: `
 New Quote Request
 ----------------
@@ -123,9 +157,12 @@ Property Value: ${propertyValue ? '$' + Number(propertyValue).toLocaleString() :
 NOI: ${noi ? '$' + Number(noi).toLocaleString() : 'Not provided'}
 Property Type: ${propertyType}
 Loan Type: ${loanType}
+Purpose: ${resolvedPurpose ?? 'Not provided'}
+Monthly Rent: ${monthlyRent ? '$' + Number(monthlyRent).toLocaleString() : 'Not provided'}
 Property Address: ${addressLine}
 Already Owned: ${alreadyOwned ? 'Yes' : 'No'}
 Comments: ${comments || 'None'}
+Source: ${leadSource}${attrField('utm_campaign') ? ` · campaign: ${attrField('utm_campaign')}` : ''}${attrField('utm_term') ? ` · keyword: ${attrField('utm_term')}` : ''}${attrField('gclid') ? ' · gclid: yes' : ''}
       `.trim(),
     })
   }

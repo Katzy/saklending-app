@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { DateTime } from 'luxon'
+import { getAttribution, trackLead } from '@/lib/analytics'
 
 const US_STATES = [
   'Alabama','Alaska','Arizona','Arkansas','California','Colorado','Connecticut',
@@ -60,9 +61,10 @@ export default function QuotePage() {
       const res = await fetch('/api/quote', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, alreadyOwned }),
+        body: JSON.stringify({ ...form, alreadyOwned, attribution: getAttribution() }),
       })
       if (!res.ok) throw new Error()
+      trackLead(Number(form.loanAmount) || undefined)
       setStatus('success')
     } catch {
       setStatus('error')

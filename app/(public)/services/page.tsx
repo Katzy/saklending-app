@@ -1,6 +1,15 @@
 import Link from 'next/link'
 
-const LOAN_TYPES = [
+type LoanType = {
+  title: string
+  tagline: string
+  description: string
+  attributes: { label: string; value: string }[]
+  propertyTypes: string
+  link?: { href: string; label: string }
+}
+
+const LOAN_TYPES: LoanType[] = [
   {
     title: 'Purchase',
     tagline: 'Acquisition financing for income-producing commercial real estate.',
@@ -64,7 +73,8 @@ const LOAN_TYPES = [
       { label: 'Term',           value: '5 – 30 years' },
       { label: 'Amortization',   value: '25 – 30 years' },
     ],
-    propertyTypes: 'Multifamily · Mixed-Use · Retail · NNN · Self-Storage · Industrial',
+    propertyTypes: 'Single Family · 2–4 Units · Short-Term Rental · Multifamily · Mixed-Use · Retail · NNN · Self-Storage · Industrial',
+    link: { href: '/dscr-loans', label: 'Investing in 1–4 unit rentals? See our full DSCR rental program →' },
   },
   {
     title: 'CMBS',
@@ -124,6 +134,12 @@ export default function ServicesPage() {
                   </span>
                 ))}
               </div>
+
+              {loan.link && (
+                <Link href={loan.link.href} className="inline-block mt-5 text-sm font-semibold text-[#003087] hover:underline">
+                  {loan.link.label}
+                </Link>
+              )}
             </div>
           </div>
         ))}

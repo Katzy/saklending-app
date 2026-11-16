@@ -1,19 +1,21 @@
 export const dynamic = 'force-dynamic'
 
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 
 // GET /api/closed-loans — public endpoint for homepage showcase
 // Returns top 6 funded loans over $250K by loan amount, displayed in funded order
-export async function GET() {
+// ?page=dscr — loans flagged for the DSCR landing page instead (no minimum amount)
+export async function GET(req: NextRequest) {
   const supabase = createServiceClient()
+  const isDscr = req.nextUrl.searchParams.get('page') === 'dscr'
 
   const { data, error } = await supabase
     .from('loans')
     .select('id, loan_amount, loan_purpose, loan_program, property_type, address_street, address_city, address_state, address_zip, property_image_path, stage_updated_at')
     .eq('stage', 'funded')
-    .eq('show_on_homepage', true)
-    .gte('loan_amount', 225000)
+    .eq(isDscr ? 'show_on_dscr_page' : 'show_on_homepage', true)
+    .gte('loan_amount', isDscr ? 0 : 225000)
     .order('loan_amount', { ascending: false })
     .limit(6)
 

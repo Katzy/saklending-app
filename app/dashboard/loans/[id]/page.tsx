@@ -383,11 +383,11 @@ export default function LoanDetailPage() {
     setImageDeleting(false)
   }
 
-  async function toggleHomepage(val: boolean) {
+  async function toggleShowcase(field: 'show_on_homepage' | 'show_on_dscr_page', val: boolean) {
     await fetch(`/api/loans/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ show_on_homepage: val }),
+      body: JSON.stringify({ [field]: val }),
     })
     await fetchLoan()
   }
@@ -921,21 +921,30 @@ export default function LoanDetailPage() {
 
       {/* ── Property Showcase (funded loans) ── */}
       {isFunded && (
-        <Section title="Homepage Showcase">
+        <Section title="Deal Showcase">
           <div className="flex items-start gap-6">
             <div className="flex-1">
               <p className="text-sm text-gray-600 mb-3">
-                Upload a property photo and enable the toggle to feature this deal on the public homepage.
+                Upload a property photo and enable a toggle to feature this deal on the public homepage or the DSCR landing page.
               </p>
-              <div className="flex items-center gap-3 mb-4">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mb-4">
                 <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={Boolean(loan.show_on_homepage)}
-                    onChange={(e) => toggleHomepage(e.target.checked)}
+                    onChange={(e) => toggleShowcase('show_on_homepage', e.target.checked)}
                     className="rounded"
                   />
                   Show on homepage
+                </label>
+                <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(loan.show_on_dscr_page)}
+                    onChange={(e) => toggleShowcase('show_on_dscr_page', e.target.checked)}
+                    className="rounded"
+                  />
+                  Show on DSCR page
                 </label>
               </div>
               <input ref={fileRef} type="file" accept="image/*" onChange={uploadImage} className="hidden" />

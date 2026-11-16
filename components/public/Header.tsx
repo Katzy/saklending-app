@@ -20,6 +20,7 @@ const SERVICE_LINKS = [
   { label: 'Ground-Up Construction', href: '/services#ground-up-construction' },
   { label: 'Short-Term Bridge',      href: '/services#short-term-bridge' },
   { label: 'Small Balance DSCR',     href: '/services#small-balance-dscr' },
+  { label: 'DSCR Rental Loans (1–4 Units)', href: '/dscr-loans' },
   { label: 'CMBS',                   href: '/services#cmbs' },
 ]
 

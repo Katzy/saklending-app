@@ -1,5 +1,6 @@
 import Header from '@/components/public/Header'
 import Footer from '@/components/public/Footer'
+import Analytics from '@/components/Analytics'
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -9,6 +10,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         {children}
       </main>
       <Footer />
+      <Analytics />
     </div>
   )
 }

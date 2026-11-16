@@ -14,7 +14,7 @@ const STATES = [
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://saklending.com'
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const publicPages = ['', '/about', '/services', '/contact', '/quote', '/calculator'].map((path) => ({
+  const publicPages = ['', '/about', '/services', '/contact', '/quote', '/calculator', '/dscr-loans'].map((path) => ({
     url: `${BASE_URL}${path}`,
     lastModified: new Date(),
     changeFrequency: 'monthly' as const,
