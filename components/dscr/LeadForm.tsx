@@ -41,11 +41,11 @@ function thankYouMessage() {
 const input =
   'w-full border border-gray-300 rounded-md px-3 py-2.5 text-sm bg-white focus:outline-none focus:border-[#003087] focus:ring-1 focus:ring-[#003087]'
 
-export default function LeadForm({ defaultPurpose, defaultPropertyType }: { defaultPurpose?: string; defaultPropertyType?: string }) {
+export default function LeadForm({ defaultPurpose, defaultPropertyType, defaultState }: { defaultPurpose?: string; defaultPropertyType?: string; defaultState?: string }) {
   const [purpose, setPurpose] = useState(defaultPurpose ?? 'purchase')
   const [form, setForm] = useState({
     firstName: '', lastName: '', phone: '', email: '',
-    propertyType: defaultPropertyType ?? '', loanAmount: '', propertyValue: '', addressState: '',
+    propertyType: defaultPropertyType ?? '', loanAmount: '', propertyValue: '', addressState: defaultState ?? '',
   })
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle')
 
@@ -68,6 +68,7 @@ export default function LeadForm({ defaultPurpose, defaultPropertyType }: { defa
           alreadyOwned: purpose !== 'purchase',
           comments: purpose === 'cashout' ? 'Cash-out refinance' : '',
           source: 'dscr_lp',
+          landingPage: window.location.pathname,
           attribution: getAttribution(),
         }),
       })

@@ -1,56 +1,7 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import type { Metadata } from 'next'
-
-const STATES: Record<string, string> = {
-  'alabama':        'Alabama',
-  'arizona':        'Arizona',
-  'arkansas':       'Arkansas',
-  'california':     'California',
-  'colorado':       'Colorado',
-  'connecticut':    'Connecticut',
-  'delaware':       'Delaware',
-  'florida':        'Florida',
-  'georgia':        'Georgia',
-  'idaho':          'Idaho',
-  'illinois':       'Illinois',
-  'indiana':        'Indiana',
-  'iowa':           'Iowa',
-  'kansas':         'Kansas',
-  'kentucky':       'Kentucky',
-  'louisiana':      'Louisiana',
-  'maine':          'Maine',
-  'maryland':       'Maryland',
-  'massachusetts':  'Massachusetts',
-  'michigan':       'Michigan',
-  'minnesota':      'Minnesota',
-  'mississippi':    'Mississippi',
-  'missouri':       'Missouri',
-  'montana':        'Montana',
-  'nebraska':       'Nebraska',
-  'new-hampshire':  'New Hampshire',
-  'new-jersey':     'New Jersey',
-  'new-mexico':     'New Mexico',
-  'new-york':       'New York',
-  'north-carolina': 'North Carolina',
-  'north-dakota':   'North Dakota',
-  'ohio':           'Ohio',
-  'oklahoma':       'Oklahoma',
-  'oregon':         'Oregon',
-  'pennsylvania':   'Pennsylvania',
-  'rhode-island':   'Rhode Island',
-  'south-carolina': 'South Carolina',
-  'south-dakota':   'South Dakota',
-  'tennessee':      'Tennessee',
-  'texas':          'Texas',
-  'utah':           'Utah',
-  'vermont':        'Vermont',
-  'virginia':       'Virginia',
-  'washington':     'Washington',
-  'west-virginia':  'West Virginia',
-  'wisconsin':      'Wisconsin',
-  'wyoming':        'Wyoming',
-}
+import { STATES } from '@/lib/states'
 
 export function generateStaticParams() {
   return Object.keys(STATES).map((state) => ({ state }))
@@ -118,6 +69,17 @@ export default function StateLandingPage({ params }: { params: { state: string }
             </div>
           ))}
         </div>
+      </div>
+
+      {/* DSCR cross-link */}
+      <div className="mb-14 rounded-xl border border-[#f5a623]/40 bg-amber-50/60 p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-bold text-gray-900">Investing in 1–4 unit rentals in {name}?</h2>
+          <p className="text-sm text-gray-600 mt-1">DSCR loans qualify on the property&apos;s rent, not your tax returns.</p>
+        </div>
+        <Link href={`/dscr-loans/${params.state}`} className="flex-shrink-0 text-center bg-[#003087] text-white px-5 py-2.5 rounded font-semibold hover:bg-[#002269] transition-colors">
+          DSCR Loans in {name}
+        </Link>
       </div>
 
       {/* How it works */}

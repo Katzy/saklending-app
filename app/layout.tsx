@@ -7,6 +7,8 @@ import { Toaster } from "@/components/ui/sonner";
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
+  // Makes relative canonical/OG URLs resolve to the real domain, not the *.vercel.app deployment URL
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://saklending.com"),
   title: "SAK Lending",
   description: "Expert commercial lending solutions. Competitive rates, personalized service.",
 };

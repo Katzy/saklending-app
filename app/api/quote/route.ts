@@ -8,7 +8,7 @@ export async function POST(req: NextRequest) {
     firstName, lastName, phone, email, loanAmount, propertyValue, noi,
     propertyType, loanType, comments, alreadyOwned,
     addressStreet, addressCity, addressState, addressZip,
-    loanPurpose, monthlyRent, source, attribution,
+    loanPurpose, monthlyRent, source, attribution, landingPage,
   } = body
 
   // Only known sources are accepted (DB check constraint)
@@ -145,7 +145,7 @@ export async function POST(req: NextRequest) {
     await transporter.sendMail({
       from: '"SAK Lending" <support@saklending.com>',
       to: 'scott@saklending.com',
-      subject: `${leadSource === 'dscr_lp' ? '[DSCR Ad Lead] ' : ''}New Quote Request: ${firstName} ${lastName}`,
+      subject: `${leadSource === 'dscr_lp' ? (attrField('gclid') || attrField('utm_source') ? '[DSCR Ad Lead] ' : '[DSCR Lead] ') : ''}New Quote Request: ${firstName} ${lastName}`,
       text: `
 New Quote Request
 ----------------
@@ -162,7 +162,7 @@ Monthly Rent: ${monthlyRent ? '$' + Number(monthlyRent).toLocaleString() : 'Not 
 Property Address: ${addressLine}
 Already Owned: ${alreadyOwned ? 'Yes' : 'No'}
 Comments: ${comments || 'None'}
-Source: ${leadSource}${attrField('utm_campaign') ? ` · campaign: ${attrField('utm_campaign')}` : ''}${attrField('utm_term') ? ` · keyword: ${attrField('utm_term')}` : ''}${attrField('gclid') ? ' · gclid: yes' : ''}
+Source: ${leadSource}${typeof landingPage === 'string' && landingPage ? ` · page: ${landingPage.slice(0, 100)}` : ''}${attrField('utm_campaign') ? ` · campaign: ${attrField('utm_campaign')}` : ''}${attrField('utm_term') ? ` · keyword: ${attrField('utm_term')}` : ''}${attrField('gclid') ? ' · gclid: yes' : ''}
       `.trim(),
     })
   }
