@@ -5,8 +5,7 @@ import DscrLanding, { LENDER_COUNT, type Faq } from '@/components/dscr/DscrLandi
 import StateDirectory from '@/components/dscr/StateDirectory'
 import { STATES, STATE_SLUGS } from '@/lib/states'
 import { DSCR_STATES } from '@/lib/dscr-states'
-
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://saklending.com'
+import { CANONICAL_ORIGIN as BASE_URL } from '@/lib/site'
 
 // Only the states listed in lib/states.ts get a page; anything else 404s
 export const dynamicParams = false

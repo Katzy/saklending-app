@@ -1,7 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { STATE_SLUGS } from '@/lib/states'
-
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://saklending.com'
+import { CANONICAL_ORIGIN as BASE_URL } from '@/lib/site'
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const publicPages = ['', '/about', '/services', '/contact', '/quote', '/calculator', '/dscr-loans'].map((path) => ({
