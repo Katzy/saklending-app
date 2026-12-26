@@ -5,12 +5,13 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import StreetView from '@/components/StreetView'
+import LoanPropertiesList from '@/components/dashboard/LoanPropertiesList'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type LoanData = Record<string, any>
 type Note = { id: string; created_at: string; content: string }
 type Task = { id: string; title: string; notes: string | null; due_date: string | null; completed: boolean; created_at: string }
-type AdminDoc = { id: string; doc_type: string; file_name: string; file_size: number | null; uploaded_by_label: string; created_at: string }
+type AdminDoc = { id: string; doc_type: string; file_name: string; file_size: number | null; uploaded_by_label: string; created_at: string; hidden_from_banks?: boolean }
 type LenderContact = { id: string; lender_id: string; name: string | null; email: string | null; phone: string | null; title: string | null }
 type LenderOption = { id: string; company: string | null; contact_name: string | null; email: string | null; lender_contacts: LenderContact[] }
 
@@ -429,6 +430,16 @@ export default function LoanDetailPage() {
     setDocUploading(false)
     setOtherAdminDocName('')
     if (adminDocFileRef.current) adminDocFileRef.current.value = ''
+  }
+
+  async function toggleDocHidden(docId: string, hidden: boolean) {
+    setDocs((prev) => prev.map((d) => (d.id === docId ? { ...d, hidden_from_banks: hidden } : d)))
+    const res = await fetch(`/api/loans/${id}/documents`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ doc_id: docId, hidden_from_banks: hidden }),
+    })
+    if (!res.ok) await fetchDocs()
   }
 
   async function deleteAdminDoc(docId: string) {
@@ -892,6 +903,7 @@ export default function LoanDetailPage() {
         {netWorth !== null && (
           <CalcRow label="Est. Net Worth (calculated)" value={fmt$(netWorth)} />
         )}
+        <LoanPropertiesList contactId={loan.contact_id ? String(loan.contact_id) : null} subjectPropertyId={loan.property_id ? String(loan.property_id) : null} />
       </Section>
 
       {/* ── Calculated Ratios ── */}
@@ -1106,9 +1118,14 @@ export default function LoanDetailPage() {
         ) : (
           <div className="space-y-2">
             {docs.map((doc) => (
-              <div key={doc.id} className="flex items-center justify-between p-3 bg-gray-50 rounded border border-gray-200 text-sm">
+              <div key={doc.id} className={`flex items-center justify-between p-3 rounded border text-sm ${doc.hidden_from_banks ? 'bg-amber-50/60 border-amber-200' : 'bg-gray-50 border-gray-200'}`}>
                 <div>
-                  <p className="font-medium text-gray-800">{doc.file_name}</p>
+                  <p className={`font-medium ${doc.hidden_from_banks ? 'text-gray-500' : 'text-gray-800'}`}>
+                    {doc.file_name}
+                    {doc.hidden_from_banks && (
+                      <span className="ml-2 align-middle text-[10px] font-semibold uppercase tracking-wide text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded">Hidden from banks</span>
+                    )}
+                  </p>
                   <p className="text-xs text-gray-400 mt-0.5">
                     {docTypeLabel(doc.doc_type)}
                     {' · '}{doc.uploaded_by_label}
@@ -1116,6 +1133,13 @@ export default function LoanDetailPage() {
                   </p>
                 </div>
                 <div className="flex gap-3 ml-4 flex-shrink-0">
+                  <button
+                    onClick={() => toggleDocHidden(doc.id, !doc.hidden_from_banks)}
+                    className="text-xs text-gray-500 hover:text-[#003087] hover:underline"
+                    title={doc.hidden_from_banks ? 'Banks cannot see this document. Click to show it in the bank portal.' : 'Hide this document from the bank portal'}
+                  >
+                    {doc.hidden_from_banks ? 'Unhide' : 'Hide'}
+                  </button>
                   <button
                     onClick={() => viewDoc(doc.id)}
                     className="text-xs text-[#003087] hover:underline"
@@ -1581,11 +1605,11 @@ if (val.trim().length > 0) {
               {/* Document checklist */}
               <div>
                 <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Select Documents</p>
-                {docs.length === 0 ? (
-                  <p className="text-sm text-gray-400 italic">No documents on this loan yet.</p>
+                {docs.filter((d) => !d.hidden_from_banks).length === 0 ? (
+                  <p className="text-sm text-gray-400 italic">No bank-visible documents on this loan yet.</p>
                 ) : (
                   <div className="space-y-1">
-                    {docs.map((doc) => {
+                    {docs.filter((d) => !d.hidden_from_banks).map((doc) => {
                       const label = docTypeLabel(doc.doc_type)
                       const date = new Date(doc.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
                       return (

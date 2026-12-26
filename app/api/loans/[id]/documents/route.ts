@@ -6,7 +6,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   const supabase = createServiceClient()
   const { data, error } = await supabase
     .from('documents')
-    .select('id, doc_type, file_name, file_size, uploaded_by_label, created_at')
+    .select('id, doc_type, file_name, file_size, uploaded_by_label, created_at, hidden_from_banks')
     .eq('loan_id', params.id)
     .order('created_at', { ascending: false })
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
@@ -43,6 +43,22 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     .single()
   if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 })
   return NextResponse.json(data)
+}
+
+// PATCH /api/loans/[id]/documents — body { doc_id, hidden_from_banks } (admin)
+export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+  const { doc_id, hidden_from_banks } = await req.json()
+  if (!doc_id || typeof hidden_from_banks !== 'boolean') {
+    return NextResponse.json({ error: 'doc_id and hidden_from_banks required' }, { status: 400 })
+  }
+  const supabase = createServiceClient()
+  const { error } = await supabase
+    .from('documents')
+    .update({ hidden_from_banks })
+    .eq('id', doc_id)
+    .eq('loan_id', params.id)
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  return NextResponse.json({ ok: true })
 }
 
 // DELETE /api/loans/[id]/documents?doc_id= — delete a document (admin)

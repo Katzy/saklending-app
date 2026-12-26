@@ -32,6 +32,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     .select('id, file_name, doc_type, created_at')
     .in('id', doc_ids)
     .eq('loan_id', link.loan_id)
+    .eq('hidden_from_banks', false)
 
   if (!docs?.length) return NextResponse.json({ error: 'No matching documents found' }, { status: 404 })
 

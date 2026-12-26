@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { programLabel } from '@/lib/loanPrograms'
 import { toast } from 'sonner'
 import StreetView from '@/components/StreetView'
 import BrokerAgreementModal from '@/components/dashboard/BrokerAgreementModal'
@@ -42,6 +43,7 @@ type Property = {
   property_type: string | null
   date_acquired: string | null
   purchase_price: number | null
+  market_value: number | null
   mortgage_holder: string | null
   mortgage_balance: number | null
   monthly_payment: number | null
@@ -87,7 +89,7 @@ const PROPERTY_TYPES = [
 
 const BLANK_PROP = {
   address_street: '', address_city: '', address_state: '', address_zip: '',
-  property_type: '', date_acquired: '', purchase_price: '',
+  property_type: '', date_acquired: '', purchase_price: '', market_value: '',
   mortgage_holder: '', mortgage_balance: '', monthly_payment: '',
   interest_rate: '', loan_maturity_date: '', notes: '',
 }
@@ -501,6 +503,7 @@ export default function ContactDetailPage() {
                   </p>
                   <div className="flex flex-wrap gap-3 mt-1 text-xs text-gray-500">
                     {prop.property_type && <span>{prop.property_type}</span>}
+                    {!!prop.market_value && <span>Value: ${Number(prop.market_value).toLocaleString()}</span>}
                     {prop.mortgage_holder && <span>Bank: {prop.mortgage_holder}</span>}
                     {!!prop.mortgage_balance && <span>Balance: ${Number(prop.mortgage_balance).toLocaleString()}</span>}
                     {prop.monthly_payment && <span>Pmt: ${Number(prop.monthly_payment).toLocaleString()}/mo</span>}
@@ -512,7 +515,7 @@ export default function ContactDetailPage() {
                   {linkedLoans.map(l => (
                     <Link key={l.id} href={`/dashboard/loans/${l.id}`}
                       className="border border-[#003087] text-[#003087] px-3 py-1.5 rounded text-xs font-medium hover:bg-blue-50 whitespace-nowrap">
-                      {l.loan_program ? l.loan_program.replace('_', ' ') : (l.address_city || 'Loan')} ↗
+                      {l.loan_program ? programLabel(l.loan_program) : (l.address_city || 'Loan')} ↗
                     </Link>
                   ))}
                   {hasActiveLoan ? (
@@ -590,6 +593,11 @@ export default function ContactDetailPage() {
                     <div>
                       <label className="block text-xs text-gray-500 mb-1">Purchase Price</label>
                       <input type="number" value={propEditDraft.purchase_price ?? ''} onChange={(e) => setPropEditDraft({ ...propEditDraft, purchase_price: e.target.value ? Number(e.target.value) : null })}
+                        className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#003087]" />
+                    </div>
+                    <div className="col-span-2">
+                      <label className="block text-xs text-gray-500 mb-1">Current Market Value</label>
+                      <input type="number" value={propEditDraft.market_value ?? ''} onChange={(e) => setPropEditDraft({ ...propEditDraft, market_value: e.target.value ? Number(e.target.value) : null })}
                         className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#003087]" />
                     </div>
                     <div className="col-span-2">
@@ -689,6 +697,11 @@ export default function ContactDetailPage() {
               <div>
                 <label className="block text-xs text-gray-500 mb-1">Purchase Price</label>
                 <input type="number" value={propDraft.purchase_price} onChange={(e) => setPropDraft({ ...propDraft, purchase_price: e.target.value })}
+                  className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#003087]" />
+              </div>
+              <div className="col-span-2">
+                <label className="block text-xs text-gray-500 mb-1">Current Market Value</label>
+                <input type="number" value={propDraft.market_value} onChange={(e) => setPropDraft({ ...propDraft, market_value: e.target.value })}
                   className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#003087]" />
               </div>
               <div className="col-span-2">

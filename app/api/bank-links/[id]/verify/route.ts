@@ -51,6 +51,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     .from('documents')
     .select('id, doc_type, file_name, storage_path, file_size')
     .eq('loan_id', link.loan_id)
+    .eq('hidden_from_banks', false)
 
   // Generate signed URLs for documents
   const docs = await Promise.all(
