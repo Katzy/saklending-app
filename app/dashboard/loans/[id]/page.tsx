@@ -922,6 +922,26 @@ export default function LoanDetailPage() {
           {totalProject !== null && (
             <>
               <CalcRow label="Total Project Cost (calculated)" value={fmt$(totalProject)} />
+              <div className="mt-2 rounded-md border border-gray-200 bg-gray-50 px-4 py-3 text-sm">
+                <ul className="space-y-1">
+                  {[
+                    Number(draft.purchase_price)
+                      ? { label: 'Purchase Price', value: Number(draft.purchase_price) }
+                      : { label: 'Original Purchase Price', value: Number(draft.original_purchase_price) || 0 },
+                    { label: 'CapEx Spent to Date', value: Number(draft.capex_spent_to_date) || 0 },
+                    { label: 'New Construction Costs to Completion', value: Number(draft.new_construction_costs) || 0 },
+                  ].map((row) => (
+                    <li key={row.label} className="flex justify-between gap-4">
+                      <span className="text-gray-600"><span className="text-gray-400 mr-1.5">•</span>{row.label}</span>
+                      <span className="tabular-nums text-gray-800">{fmt$(row.value)}</span>
+                    </li>
+                  ))}
+                  <li className="flex justify-between gap-4 border-t border-gray-200 pt-1.5 font-semibold text-gray-900">
+                    <span>Total Project Cost</span>
+                    <span className="tabular-nums">{fmt$(totalProject)}</span>
+                  </li>
+                </ul>
+              </div>
               {ltc && <CalcRow label="LTC (calculated)" value={ltc} />}
             </>
           )}
