@@ -52,14 +52,17 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     .select('id, doc_type, file_name, storage_path, file_size')
     .eq('loan_id', link.loan_id)
     .eq('hidden_from_banks', false)
+    .order('sort_order', { ascending: true, nullsFirst: false })
+    .order('created_at', { ascending: true }) // first added at the top
 
-  // Generate signed URLs for documents
+  // Generate signed URLs for documents: one to view in the browser, one that forces a download
   const docs = await Promise.all(
-    (documents ?? []).map(async (doc) => {
-      const { data: signed } = await supabase.storage
-        .from('loan-documents')
-        .createSignedUrl(doc.storage_path, 60 * 60 * 4) // 4hr
-      return { ...doc, url: signed?.signedUrl ?? null }
+    (documents ?? []).map(async ({ storage_path, ...doc }) => {
+      const [view, dl] = await Promise.all([
+        supabase.storage.from('loan-documents').createSignedUrl(storage_path, 60 * 60 * 4), // 4hr
+        supabase.storage.from('loan-documents').createSignedUrl(storage_path, 60 * 60 * 4, { download: doc.file_name }),
+      ])
+      return { ...doc, url: view.data?.signedUrl ?? null, download_url: dl.data?.signedUrl ?? null }
     })
   )
 

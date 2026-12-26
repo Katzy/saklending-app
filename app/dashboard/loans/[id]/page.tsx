@@ -11,7 +11,7 @@ import LoanPropertiesList from '@/components/dashboard/LoanPropertiesList'
 type LoanData = Record<string, any>
 type Note = { id: string; created_at: string; content: string }
 type Task = { id: string; title: string; notes: string | null; due_date: string | null; completed: boolean; created_at: string }
-type AdminDoc = { id: string; doc_type: string; file_name: string; file_size: number | null; uploaded_by_label: string; created_at: string; hidden_from_banks?: boolean }
+type AdminDoc = { id: string; doc_type: string; file_name: string; file_size: number | null; uploaded_by_label: string; created_at: string; hidden_from_banks?: boolean; sort_order?: number | null }
 type LenderContact = { id: string; lender_id: string; name: string | null; email: string | null; phone: string | null; title: string | null }
 type LenderOption = { id: string; company: string | null; contact_name: string | null; email: string | null; lender_contacts: LenderContact[] }
 
@@ -152,6 +152,8 @@ export default function LoanDetailPage() {
 
   // Documents
   const [docs, setDocs] = useState<AdminDoc[]>([])
+  const dragDocId = useRef<string | null>(null)
+  const [dropTarget, setDropTarget] = useState<{ id: string; after: boolean } | null>(null)
   const [docUploading, setDocUploading] = useState(false)
   const [adminDocType, setAdminDocType] = useState('broker_agreement')
   const [otherAdminDocName, setOtherAdminDocName] = useState('')
@@ -430,6 +432,46 @@ export default function LoanDetailPage() {
     setDocUploading(false)
     setOtherAdminDocName('')
     if (adminDocFileRef.current) adminDocFileRef.current.value = ''
+  }
+
+  function onDocDragOver(e: React.DragEvent, overId: string) {
+    if (!dragDocId.current) return
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+    const after = e.clientY > rect.top + rect.height / 2
+    setDropTarget((t) => (t?.id === overId && t.after === after ? t : { id: overId, after }))
+  }
+
+  async function onDocDrop(e: React.DragEvent) {
+    e.preventDefault()
+    const fromId = dragDocId.current
+    const target = dropTarget
+    dragDocId.current = null
+    setDropTarget(null)
+    if (!fromId || !target || fromId === target.id) return
+
+    const moving = docs.find((d) => d.id === fromId)
+    if (!moving) return
+    const rest = docs.filter((d) => d.id !== fromId)
+    let idx = rest.findIndex((d) => d.id === target.id)
+    if (idx < 0) return
+    if (target.after) idx += 1
+    const next = [...rest.slice(0, idx), moving, ...rest.slice(idx)]
+    if (next.every((d, i) => d.id === docs[i].id)) return
+
+    setDocs(next)
+    const res = await fetch(`/api/loans/${id}/documents`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ order: next.map((d) => d.id) }),
+    })
+    if (!res.ok) await fetchDocs()
+  }
+
+  function onDocDragEnd() {
+    dragDocId.current = null
+    setDropTarget(null)
   }
 
   async function toggleDocHidden(docId: string, hidden: boolean) {
@@ -1116,10 +1158,27 @@ export default function LoanDetailPage() {
         {docs.length === 0 ? (
           <p className="text-sm text-gray-400 italic">No documents yet.</p>
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-2" onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropTarget(null) }}>
+            {docs.length > 1 && (
+              <p className="text-xs text-gray-400 -mt-1 mb-1">Drag ⋮⋮ to reorder. Banks see documents in this order.</p>
+            )}
             {docs.map((doc) => (
-              <div key={doc.id} className={`flex items-center justify-between p-3 rounded border text-sm ${doc.hidden_from_banks ? 'bg-amber-50/60 border-amber-200' : 'bg-gray-50 border-gray-200'}`}>
-                <div>
+              <div
+                key={doc.id}
+                draggable={docs.length > 1}
+                onDragStart={(e) => { dragDocId.current = doc.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', doc.id) }}
+                onDragOver={(e) => onDocDragOver(e, doc.id)}
+                onDrop={onDocDrop}
+                onDragEnd={onDocDragEnd}
+                className={`relative flex items-center justify-between p-3 rounded border text-sm ${doc.hidden_from_banks ? 'bg-amber-50/60 border-amber-200' : 'bg-gray-50 border-gray-200'} ${dragDocId.current === doc.id ? 'opacity-40' : ''}`}
+              >
+                {dropTarget?.id === doc.id && (
+                  <span className={`pointer-events-none absolute left-0 right-0 h-0.5 bg-[#003087] rounded ${dropTarget.after ? '-bottom-[5px]' : '-top-[5px]'}`} />
+                )}
+                {docs.length > 1 && (
+                  <span className="mr-3 cursor-grab active:cursor-grabbing select-none text-gray-300 hover:text-gray-500 leading-none" title="Drag to reorder" aria-hidden="true">⋮⋮</span>
+                )}
+                <div className="flex-1 min-w-0">
                   <p className={`font-medium ${doc.hidden_from_banks ? 'text-gray-500' : 'text-gray-800'}`}>
                     {doc.file_name}
                     {doc.hidden_from_banks && (

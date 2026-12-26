@@ -11,7 +11,7 @@ type Contact = {
   first_name: string; last_name: string; email: string; phone: string | null
   entity_name: string | null; sponsor_bio: string | null; credit_score_estimate: number | null
 }
-type Document = { id: string; doc_type: string; file_name: string; file_size: number | null; url: string | null }
+type Document = { id: string; doc_type: string; file_name: string; file_size: number | null; url: string | null; download_url?: string | null }
 type MyUpload = { id: string; file_name: string; doc_label: string; file_size: number | null; created_at: string; url: string | null }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loan = Record<string, any>
@@ -463,14 +463,25 @@ export default function BankPortalPage() {
                 <div key={doc.id} className="flex items-center justify-between p-3 bg-gray-50 rounded border border-gray-200">
                   <div>
                     <p className="text-sm font-medium text-gray-800">{doc.file_name}</p>
-                    <p className="text-xs text-gray-400 mt-0.5">{docTypeLabel(doc.doc_type)}</p>
+                    <p className="text-xs text-gray-400 mt-0.5">
+                      {docTypeLabel(doc.doc_type)}
+                      {doc.file_size ? ` · ${fmtSize(doc.file_size)}` : ''}
+                    </p>
                   </div>
-                  {doc.url && (
-                    <a href={doc.url} target="_blank" rel="noopener noreferrer"
-                      className="text-xs font-medium text-[#003087] border border-[#003087] px-3 py-1.5 rounded hover:bg-[#003087] hover:text-white transition flex-shrink-0 ml-4">
-                      Download
-                    </a>
-                  )}
+                  <div className="flex items-center gap-2 flex-shrink-0 ml-4">
+                    {doc.url && (
+                      <a href={doc.url} target="_blank" rel="noopener noreferrer"
+                        className="text-xs font-medium text-[#003087] border border-[#003087] px-3 py-1.5 rounded hover:bg-blue-50 transition">
+                        View
+                      </a>
+                    )}
+                    {(doc.download_url ?? doc.url) && (
+                      <a href={(doc.download_url ?? doc.url)!} download={doc.file_name}
+                        className="text-xs font-medium text-white bg-[#003087] border border-[#003087] px-3 py-1.5 rounded hover:bg-[#002269] transition">
+                        Download
+                      </a>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
