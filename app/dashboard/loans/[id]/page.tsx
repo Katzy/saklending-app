@@ -14,16 +14,10 @@ type AdminDoc = { id: string; doc_type: string; file_name: string; file_size: nu
 type LenderContact = { id: string; lender_id: string; name: string | null; email: string | null; phone: string | null; title: string | null }
 type LenderOption = { id: string; company: string | null; contact_name: string | null; email: string | null; lender_contacts: LenderContact[] }
 
-const ADMIN_DOC_TYPES = [
-  { value: 'broker_agreement', label: 'Broker Agreement' },
-  { value: 'pfs', label: 'Personal Financial Statement (PFS)' },
-  { value: 't12', label: 'T-12 Operating Statement' },
-  { value: 'rent_roll', label: 'Rent Roll' },
-  { value: 'purchase_contract', label: 'Purchase Contract' },
-  { value: 'appraisal', label: 'Appraisal' },
-  { value: 'environmental', label: 'Environmental Report' },
-  { value: 'other', label: 'Other' },
-]
+import { DOC_TYPES, docTypeLabel } from '@/lib/docTypes'
+import { LOAN_PROGRAM_OPTIONS, LOAN_PROGRAM_LABELS, isConstructionProgram } from '@/lib/loanPrograms'
+
+const ADMIN_DOC_TYPES = DOC_TYPES
 
 function generateLinkPassword(): string {
   const adj = ['oak','sky','bay','elm','fox','ivy','clay','dune','fern','gold','jade','lake','moss','pine','reef','sage','tide','vale','wolf','zinc']
@@ -606,7 +600,9 @@ export default function LoanDetailPage() {
   const contact = (loan.contacts ?? null) as ContactShape | null
   const isFunded = loan.stage === 'funded'
   const isRefinance = ['refinance', 'refinance_rate_term', 'refinance_cash_out'].includes(String(draft.loan_purpose))
-  const isConstruction = ['rehab', 'ground_up'].includes(String(draft.loan_program))
+  const isConstruction = isConstructionProgram(draft.loan_program)
+  // Legacy/unspecified 'ground_up' (e.g. quote-form leads) stays selectable until changed
+  const programOptions = draft.loan_program === 'ground_up' ? ['ground_up', ...LOAN_PROGRAM_OPTIONS] : LOAN_PROGRAM_OPTIONS
   const isSFR = ['Single Family', 'Condo', 'Townhouse', '2-4 Unit'].includes(String(draft.property_type))
 
   const noi = calcNOI(draft)
@@ -776,7 +772,7 @@ export default function LoanDetailPage() {
           <FSelect label="Amortization" k="amortization_years" options={['20','25','30']} labels={['20yr','25yr','30yr']} numeric {...{ draft, set, editing }} />
           <FCheck label="Interest Only" k="interest_only" {...{ draft, set, editing }} />
           <FSelect label="Purpose" k="loan_purpose" options={['purchase','refinance_rate_term','refinance_cash_out']} labels={['Purchase','Rate & Term Refinance','Cash-Out Refinance']} {...{ draft, set, editing }} />
-          <FSelect label="Program" k="loan_program" options={['bridge','permanent','rehab','ground_up']} labels={['Bridge','Long Term','Rehab','Ground Up Construction']} {...{ draft, set, editing }} />
+          <FSelect label="Program" k="loan_program" options={programOptions} labels={programOptions.map((o) => LOAN_PROGRAM_LABELS[o])} {...{ draft, set, editing }} />
           <FSelect label="Financing Preference" k="financing_preference" options={['institutional','private']} {...{ draft, set, editing }} />
           <FSelect label="Property Type" k="property_type" options={PROPERTY_TYPES} {...{ draft, set, editing }} />
           <FCheck label="Show rate to borrower" k="show_rate_to_borrower" {...{ draft, set, editing }} />
@@ -1114,7 +1110,7 @@ export default function LoanDetailPage() {
                 <div>
                   <p className="font-medium text-gray-800">{doc.file_name}</p>
                   <p className="text-xs text-gray-400 mt-0.5">
-                    {ADMIN_DOC_TYPES.find(t => t.value === doc.doc_type)?.label ?? doc.doc_type.replace(/_/g, ' ')}
+                    {docTypeLabel(doc.doc_type)}
                     {' · '}{doc.uploaded_by_label}
                     {doc.file_size ? ` · ${fmtSize(doc.file_size)}` : ''}
                   </p>
@@ -1590,7 +1586,7 @@ if (val.trim().length > 0) {
                 ) : (
                   <div className="space-y-1">
                     {docs.map((doc) => {
-                      const label = ADMIN_DOC_TYPES.find((t) => t.value === doc.doc_type)?.label ?? doc.doc_type.replace(/_/g, ' ')
+                      const label = docTypeLabel(doc.doc_type)
                       const date = new Date(doc.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
                       return (
                         <label key={doc.id} className="flex items-start gap-2.5 p-2 rounded hover:bg-gray-50 cursor-pointer">

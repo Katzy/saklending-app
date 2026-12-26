@@ -4,6 +4,8 @@ import { useState, useRef } from 'react'
 import { useParams } from 'next/navigation'
 import Image from 'next/image'
 import StreetView from '@/components/StreetView'
+import { docTypeLabel } from '@/lib/docTypes'
+import { programLabel } from '@/lib/loanPrograms'
 
 type Contact = {
   first_name: string; last_name: string; email: string; phone: string | null
@@ -40,26 +42,6 @@ const PURPOSE_LABEL: Record<string, string> = {
   ground_up: 'Ground Up Construction',
 }
 
-const PROGRAM_LABEL: Record<string, string> = {
-  bridge: 'Short Term Bridge',
-  permanent: 'Long Term Permanent',
-  rehab: 'Rehab',
-  ground_up: 'Ground Up Construction',
-}
-
-const DOC_LABEL: Record<string, string> = {
-  pfs: 'Personal Financial Statement (PFS)',
-  t12: 'T-12 Operating Statement',
-  rent_roll: 'Rent Roll',
-  broker_agreement: 'Broker Agreement',
-  purchase_contract: 'Purchase Contract',
-  appraisal: 'Appraisal',
-  environmental: 'Environmental Report',
-  scope_of_work: 'Scope of Work & Budget',
-  tax_return: 'Tax Return',
-  bank_statement: 'Bank Statement',
-  other: 'Other',
-}
 
 function fmt$(v: unknown) {
   const n = Number(v); if (!n) return '—'
@@ -243,7 +225,7 @@ export default function BankPortalPage() {
   const capRate = noi && loan.appraised_value ? fmtPct(noi, loan.appraised_value) : null
 
   const purposeDisplay = PURPOSE_LABEL[loan.loan_purpose] ?? loan.loan_purpose?.replace(/_/g, ' ')
-  const programDisplay = PROGRAM_LABEL[loan.loan_program] ?? loan.loan_program?.replace(/_/g, ' ')
+  const programDisplay = programLabel(loan.loan_program)
 
   const hasAnyFinancials = loan.gross_annual_income || loan.vacancy_factor_pct || loan.annual_operating_expenses
   const hasAnyBorrowerFinancials = loan.total_re_value || loan.cash_reserves || loan.investment_assets ||
@@ -481,7 +463,7 @@ export default function BankPortalPage() {
                 <div key={doc.id} className="flex items-center justify-between p-3 bg-gray-50 rounded border border-gray-200">
                   <div>
                     <p className="text-sm font-medium text-gray-800">{doc.file_name}</p>
-                    <p className="text-xs text-gray-400 mt-0.5">{DOC_LABEL[doc.doc_type] ?? doc.doc_type.replace(/_/g, ' ')}</p>
+                    <p className="text-xs text-gray-400 mt-0.5">{docTypeLabel(doc.doc_type)}</p>
                   </div>
                   {doc.url && (
                     <a href={doc.url} target="_blank" rel="noopener noreferrer"

@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useRef } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import StreetView from '@/components/StreetView'
+import { docTypeLabel } from '@/lib/docTypes'
 
 type Loan = {
   id: string
@@ -341,7 +342,7 @@ export default function BorrowerLoanDetailPage() {
                 {/* Doc type label — prominent left column */}
                 <div className="w-44 flex-shrink-0">
                   <p className="text-sm font-semibold text-gray-900">
-                    {DOC_TYPES.find(t => t.value === doc.doc_type)?.label ?? doc.doc_type}
+                    {docTypeLabel(doc.doc_type)}
                   </p>
                 </div>
                 {/* File name + metadata */}

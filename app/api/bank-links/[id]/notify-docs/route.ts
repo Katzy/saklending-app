@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import nodemailer from 'nodemailer'
 import { createServiceClient } from '@/lib/supabase/server'
+import { docTypeLabel } from '@/lib/docTypes'
 
 // POST /api/bank-links/[id]/notify-docs  ([id] = bank_share_links.id)
 // Body: { recipient_email, recipient_name, doc_ids: string[], note?: string, app_url: string }
@@ -44,22 +45,9 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const portalUrl = `${SITE_URL}/loan-file/${link.token}`
   const greeting = recipient_name ? `Hi ${recipient_name},` : 'Hello,'
 
-  const DOC_LABELS: Record<string, string> = {
-    pfs: 'Personal Financial Statement (PFS)',
-    t12: 'T-12 Operating Statement',
-    rent_roll: 'Rent Roll',
-    broker_agreement: 'Broker Agreement',
-    purchase_contract: 'Purchase Contract',
-    appraisal: 'Appraisal',
-    environmental: 'Environmental Report',
-    scope_of_work: 'Scope of Work & Budget',
-    tax_return: 'Tax Return',
-    bank_statement: 'Bank Statement',
-    other: 'Other',
-  }
 
   const fileLines = docs.map((d) => {
-    const label = DOC_LABELS[d.doc_type] ?? d.doc_type.replace(/_/g, ' ')
+    const label = docTypeLabel(d.doc_type)
     const date = new Date(d.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
     return `• ${d.file_name} — ${label} (uploaded ${date})`
   }).join('\n')
