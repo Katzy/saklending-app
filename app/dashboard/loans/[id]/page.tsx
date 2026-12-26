@@ -380,7 +380,7 @@ export default function LoanDetailPage() {
     setImageDeleting(false)
   }
 
-  async function toggleShowcase(field: 'show_on_homepage' | 'show_on_dscr_page' | 'show_construction_to_banks', val: boolean) {
+  async function toggleShowcase(field: 'show_on_homepage' | 'show_on_dscr_page' | 'show_construction_to_banks' | 'show_properties_to_banks', val: boolean) {
     await fetch(`/api/loans/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -976,6 +976,21 @@ export default function LoanDetailPage() {
           <CalcRow label="Est. Net Worth (calculated)" value={fmt$(netWorth)} />
         )}
         <LoanPropertiesList contactId={loan.contact_id ? String(loan.contact_id) : null} subjectPropertyId={loan.property_id ? String(loan.property_id) : null} />
+        {loan.contact_id && (
+          <div className="mt-2 flex items-center justify-end gap-2 text-xs">
+            <span className={loan.show_properties_to_banks === false ? 'text-amber-700' : 'text-gray-500'}>
+              Properties list {loan.show_properties_to_banks === false ? 'hidden from' : 'visible on'} bank links
+            </span>
+            <span className="text-gray-300">·</span>
+            <button
+              type="button"
+              onClick={() => toggleShowcase('show_properties_to_banks', loan.show_properties_to_banks === false)}
+              className="font-medium text-[#003087] hover:underline"
+            >
+              {loan.show_properties_to_banks === false ? 'Show to banks' : 'Hide from banks'}
+            </button>
+          </div>
+        )}
       </Section>
 
       {/* ── Calculated Ratios ── */}

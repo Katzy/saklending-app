@@ -6,6 +6,7 @@ import Image from 'next/image'
 import StreetView from '@/components/StreetView'
 import { docTypeLabel } from '@/lib/docTypes'
 import { programLabel, isConstructionProgram } from '@/lib/loanPrograms'
+import LoanPropertiesList, { type Property as BankProperty } from '@/components/dashboard/LoanPropertiesList'
 
 type Contact = {
   first_name: string; last_name: string; email: string; phone: string | null
@@ -20,6 +21,7 @@ type Package = {
   loan: Loan
   contact: Contact | null
   documents: Document[]
+  properties?: BankProperty[]
   property_image_url: string | null
   property_image_urls: string[]
   decision: 'interested' | 'pass' | null
@@ -484,6 +486,9 @@ export default function BankPortalPage() {
             </div>
           ) : (
             <p className="text-sm text-gray-400 italic">PFS and borrower financial details to be provided.</p>
+          )}
+          {pkg.properties && pkg.properties.length > 0 && (
+            <LoanPropertiesList contactId={null} subjectPropertyId={loan.property_id ?? null} properties={pkg.properties} bankView />
           )}
         </Section>
 

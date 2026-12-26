@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 
-type Property = {
+export type Property = {
   id: string
   address_street: string | null
   address_city: string | null
@@ -14,27 +14,41 @@ type Property = {
   mortgage_holder: string | null
   mortgage_balance: number | null
   monthly_payment: number | null
-  notes: string | null
-  deleted_at: string | null
+  notes?: string | null
+  deleted_at?: string | null
 }
 
 const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
 const cell = (n: number | null | undefined) => (n ? usd(Number(n)) : '—')
 
 /** Collapsible schedule of the borrower's properties (from the contact's property records). */
-export default function LoanPropertiesList({ contactId, subjectPropertyId }: { contactId: string | null; subjectPropertyId?: string | null }) {
+export default function LoanPropertiesList({
+  contactId,
+  subjectPropertyId,
+  properties,
+  bankView = false,
+}: {
+  contactId: string | null
+  subjectPropertyId?: string | null
+  /** Preloaded rows (bank portal). When given, nothing is fetched. */
+  properties?: Property[]
+  /** Read-only view for lenders: no edit links or notes. */
+  bankView?: boolean
+}) {
   const [open, setOpen] = useState(false)
-  const [props, setProps] = useState<Property[] | null>(null)
+  const [props, setProps] = useState<Property[] | null>(properties ?? null)
 
   useEffect(() => {
+    if (properties) { setProps(properties); return }
     if (!contactId) return
     fetch(`/api/properties?contact_id=${contactId}`)
       .then((r) => (r.ok ? r.json() : []))
       .then((d: Property[]) => setProps(Array.isArray(d) ? d.filter((p) => !p.deleted_at) : []))
       .catch(() => setProps([]))
-  }, [contactId])
+  }, [contactId, properties])
 
-  if (!contactId || props === null) return null
+  if (props === null || (!bankView && !contactId)) return null
+  if (bankView && props.length === 0) return null
 
   const totalValue = props.reduce((s, p) => s + (Number(p.market_value) || 0), 0)
   const totalDebt = props.reduce((s, p) => s + (Number(p.mortgage_balance) || 0), 0)
@@ -65,7 +79,7 @@ export default function LoanPropertiesList({ contactId, subjectPropertyId }: { c
           {props.length === 0 ? (
             <p className="px-4 py-4 text-sm text-gray-500">
               No properties on file.{' '}
-              <Link href={`/dashboard/contacts/${contactId}`} className="text-[#003087] hover:underline">Add them on the contact page</Link>.
+              {!bankView && <Link href={`/dashboard/contacts/${contactId}`} className="text-[#003087] hover:underline">Add them on the contact page</Link>}
             </p>
           ) : (
             <div className="overflow-x-auto">
@@ -87,10 +101,10 @@ export default function LoanPropertiesList({ contactId, subjectPropertyId }: { c
                     const debt = Number(p.mortgage_balance) || 0
                     const isSubject = p.id === subjectPropertyId
                     return (
-                      <tr key={p.id} className={isSubject ? 'bg-blue-50/50' : ''} title={p.notes ?? undefined}>
+                      <tr key={p.id} className={isSubject ? 'bg-blue-50/50' : ''} title={bankView ? undefined : p.notes ?? undefined}>
                         <td className="px-4 py-2.5">
                           <span className="text-gray-900">{p.address_street || 'Address not entered'}</span>
-                          {isSubject && <span className="ml-2 text-[10px] font-semibold uppercase text-[#003087] bg-blue-100 px-1.5 py-0.5 rounded">This loan</span>}
+                          {isSubject && <span className="ml-2 text-[10px] font-semibold uppercase text-[#003087] bg-blue-100 px-1.5 py-0.5 rounded">Subject property</span>}
                           <span className="block text-xs text-gray-500">{[p.address_city, p.address_state].filter(Boolean).join(', ')}</span>
                         </td>
                         <td className="px-3 py-2.5 text-gray-600 whitespace-nowrap">{p.property_type || '—'}</td>
@@ -118,11 +132,15 @@ export default function LoanPropertiesList({ contactId, subjectPropertyId }: { c
                   </tr>
                 </tfoot>
               </table>
-              <p className="px-4 py-2.5 text-xs text-gray-500 border-t border-gray-100">
-                {missingValues > 0 && <>{missingValues} {missingValues === 1 ? 'property is' : 'properties are'} missing a market value. </>}
-                Hover a row to see its notes.{' '}
-                <Link href={`/dashboard/contacts/${contactId}`} className="text-[#003087] hover:underline">Edit properties on the contact page →</Link>
-              </p>
+              {bankView ? (
+                <p className="px-4 py-2.5 text-xs text-gray-500 border-t border-gray-100">Values as reported by the borrower.</p>
+              ) : (
+                <p className="px-4 py-2.5 text-xs text-gray-500 border-t border-gray-100">
+                  {missingValues > 0 && <>{missingValues} {missingValues === 1 ? 'property is' : 'properties are'} missing a market value. </>}
+                  Hover a row to see its notes.{' '}
+                  <Link href={`/dashboard/contacts/${contactId}`} className="text-[#003087] hover:underline">Edit properties on the contact page →</Link>
+                </p>
+              )}
             </div>
           )}
         </div>

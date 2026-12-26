@@ -52,6 +52,18 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     ? await supabase.from('contacts').select('first_name, last_name, email, phone, entity_name, sponsor_bio, credit_score_estimate').eq('id', loan.contact_id).single()
     : { data: null }
 
+  // Borrower's schedule of real estate (figures only — internal notes are never sent)
+  let properties: unknown[] = []
+  if (loan.contact_id && loan.show_properties_to_banks !== false) {
+    const { data: props } = await supabase
+      .from('properties')
+      .select('id, address_street, address_city, address_state, property_type, date_acquired, market_value, mortgage_holder, mortgage_balance, monthly_payment')
+      .eq('contact_id', loan.contact_id)
+      .is('deleted_at', null)
+      .order('created_at', { ascending: true })
+    properties = props ?? []
+  }
+
   // Fetch documents
   const { data: documents } = await supabase
     .from('documents')
@@ -128,6 +140,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   return NextResponse.json({
     loan,
     contact,
+    properties,
     documents: docs,
     property_image_url,
     property_image_urls,
