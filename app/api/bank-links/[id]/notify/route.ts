@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import nodemailer from 'nodemailer'
+import { programLabel } from '@/lib/loanPrograms'
 
 const transporter = nodemailer.createTransport({
   host: 'smtp.resend.com',
@@ -60,7 +61,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         `Lender: ${linkLabel}`,
         `Property: ${propertyLabel}`,
         loanAmount ? `Loan Amount: ${loanAmount}` : null,
-        loan?.loan_program ? `Program: ${loan.loan_program}` : null,
+        loan?.loan_program ? `Program: ${programLabel(loan.loan_program)}` : null,
         ``,
         `Log in to your dashboard to follow up.`,
       ].filter(Boolean).join('\n'),

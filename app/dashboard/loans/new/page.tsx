@@ -278,7 +278,8 @@ function NewLoanPage() {
               <option value="bridge">Bridge</option>
               <option value="permanent">Long Term</option>
               <option value="rehab">Rehab</option>
-              <option value="ground_up">Ground Up</option>
+              <option value="ground_up_horizontal">Ground Up Construction - Horizontal</option>
+              <option value="ground_up_vertical">Ground Up Construction - Vertical</option>
             </select>
           </div>
         </div>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { programLabel } from '@/lib/loanPrograms'
 
 type ClosedLoan = {
   id: string
@@ -250,10 +251,10 @@ export default function HomePage() {
                       </p>
                     )}
                     <p className="text-sm text-gray-700 font-medium mt-0.5">
-                      {[loan.loan_program, loan.loan_purpose]
-                        .filter(Boolean)
-                        .map((s) => s!.replace(/\bpermanent\b/gi, 'Long Term').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()))
-                        .join(' · ')}
+                      {[
+                        loan.loan_program ? programLabel(loan.loan_program) : null,
+                        loan.loan_purpose ? loan.loan_purpose.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : null,
+                      ].filter(Boolean).join(' · ')}
                     </p>
                     <p className="text-xs text-gray-500 mt-1">
                       {loan.property_type ?? ''}
