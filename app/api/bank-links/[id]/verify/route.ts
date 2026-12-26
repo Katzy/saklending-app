@@ -41,6 +41,12 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
   if (!loan) return NextResponse.json({ error: 'Loan not found' }, { status: 404 })
 
+  // Construction / Rehab box can be hidden from banks — strip the numbers, not just the UI
+  if (loan.show_construction_to_banks === false) {
+    delete loan.capex_spent_to_date
+    delete loan.new_construction_costs
+  }
+
   // Fetch contact
   const { data: contact } = loan.contact_id
     ? await supabase.from('contacts').select('first_name, last_name, email, phone, entity_name, sponsor_bio, credit_score_estimate').eq('id', loan.contact_id).single()

@@ -380,7 +380,7 @@ export default function LoanDetailPage() {
     setImageDeleting(false)
   }
 
-  async function toggleShowcase(field: 'show_on_homepage' | 'show_on_dscr_page', val: boolean) {
+  async function toggleShowcase(field: 'show_on_homepage' | 'show_on_dscr_page' | 'show_construction_to_banks', val: boolean) {
     await fetch(`/api/loans/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -915,6 +915,16 @@ export default function LoanDetailPage() {
       {/* ── Construction / Rehab (conditional) ── */}
       {isConstruction && (
         <Section title="Construction / Rehab">
+          <div className={`-mt-2 mb-4 flex items-center justify-between gap-3 rounded-md px-3 py-2 text-xs ${loan.show_construction_to_banks === false ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-blue-50/60 text-gray-600 border border-blue-100'}`}>
+            <span>{loan.show_construction_to_banks === false ? 'Hidden from bank links' : 'Visible on bank links'}</span>
+            <button
+              type="button"
+              onClick={() => toggleShowcase('show_construction_to_banks', loan.show_construction_to_banks === false)}
+              className="font-medium text-[#003087] hover:underline"
+            >
+              {loan.show_construction_to_banks === false ? 'Show to banks' : 'Hide from banks'}
+            </button>
+          </div>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
             <F label="CapEx Spent to Date" k="capex_spent_to_date" type="number" prefix="$" {...{ draft, set, editing }} />
             <F label="New Construction Costs to Completion" k="new_construction_costs" type="number" prefix="$" {...{ draft, set, editing }} />

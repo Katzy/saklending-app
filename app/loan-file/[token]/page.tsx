@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation'
 import Image from 'next/image'
 import StreetView from '@/components/StreetView'
 import { docTypeLabel } from '@/lib/docTypes'
-import { programLabel } from '@/lib/loanPrograms'
+import { programLabel, isConstructionProgram } from '@/lib/loanPrograms'
 
 type Contact = {
   first_name: string; last_name: string; email: string; phone: string | null
@@ -419,6 +419,40 @@ export default function BankPortalPage() {
           </div>
           {loan.exit_strategy && <NoteBlock label="Exit Strategy" text={loan.exit_strategy} />}
         </Section>
+
+        {/* Construction / Rehab */}
+        {isConstructionProgram(loan.loan_program) && loan.show_construction_to_banks !== false &&
+          (Number(loan.capex_spent_to_date) || Number(loan.new_construction_costs)) ? (() => {
+          const land = Number(loan.purchase_price) || Number(loan.original_purchase_price) || 0
+          const rows = [
+            { label: Number(loan.purchase_price) ? 'Purchase Price' : 'Original Purchase Price', value: land },
+            { label: 'CapEx Spent to Date', value: Number(loan.capex_spent_to_date) || 0 },
+            { label: 'New Construction Costs to Completion', value: Number(loan.new_construction_costs) || 0 },
+          ]
+          const total = rows.reduce((s, r) => s + r.value, 0)
+          return (
+            <Section title="Construction / Rehab">
+              <ul className="rounded-md border border-gray-200 bg-gray-50 px-4 py-3 text-sm space-y-1">
+                {rows.map((r) => (
+                  <li key={r.label} className="flex justify-between gap-4">
+                    <span className="text-gray-600"><span className="text-gray-400 mr-1.5">•</span>{r.label}</span>
+                    <span className="tabular-nums text-gray-800">{fmt$(r.value)}</span>
+                  </li>
+                ))}
+                <li className="flex justify-between gap-4 border-t border-gray-200 pt-1.5 font-semibold text-gray-900">
+                  <span>Total Project Cost</span>
+                  <span className="tabular-nums">{fmt$(total)}</span>
+                </li>
+              </ul>
+              {land > 0 && fmtPct(loan.loan_amount, total) && (
+                <div className="mt-3 text-sm">
+                  <span className="text-gray-500">LTC: </span>
+                  <span className="font-semibold text-[#003087]">{fmtPct(loan.loan_amount, total)}</span>
+                </div>
+              )}
+            </Section>
+          )
+        })() : null}
 
         {/* Income & Expenses */}
         <Section title="Income & Expenses">
